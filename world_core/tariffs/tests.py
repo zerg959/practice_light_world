@@ -22,3 +22,7 @@ class TestTariffModel:
     def test_tariff_is_active_false(self, inactive_tariff):
         """У неактивного тарифа сохраняется неактивный флаг "Действующий"""
         assert inactive_tariff.is_active is False
+
+    @pytest.mark.skip(reason="Не осуществлена проверка тарифа на нулевую цену")
+    def test_tarrif_has_positive_price(self):
+        pass
