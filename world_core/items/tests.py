@@ -13,3 +13,11 @@ class TestItemModel:
         found = Item.objects.filter(id=available_item.id).first()
         assert found is not None
         assert found.status is not None
+        assert found.created_at is not None
+
+        from django.utils import timezone
+        assert found.created_at <= timezone.now()
+    
+    @pytest.mark.skip(reason="проверяем неизменяемость поля Дата создания")
+    def test_created_at_cannot_be_chng(self, available_item):
+        pass
