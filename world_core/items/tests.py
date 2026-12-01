@@ -1,9 +1,9 @@
 # Create your tests here.
 import pytest
 from items.models import Item, ItemStatus
+from django.core.exceptions import ValidationError
 
 @pytest.mark.django_db
-
 class TestItemModel:
     """
     Юнит-тесты модели Item (Предмет аренды)
@@ -21,3 +21,14 @@ class TestItemModel:
     @pytest.mark.skip(reason="проверяем неизменяемость поля Дата создания")
     def test_created_at_cannot_be_chng(self, available_item):
         pass
+
+    def test_item_name_is_not_empty(self):
+        """
+        Проверяем, что Предмет не создается с пустым значением в name
+        """
+        item = Item(
+            name="",
+            status=ItemStatus.AVAILABLE.value
+        )
+        with pytest.raises(ValidationError):
+            item.full_clean()
