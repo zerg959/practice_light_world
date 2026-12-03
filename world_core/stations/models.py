@@ -82,7 +82,7 @@ class StationConfig(models.Model):
     конфигураций станций.
     Используемые (applied) версии записываются в БД и применяются в поле
     current_applied_config.
-    TODO: добавить в сервисы метод копирования конфигурации из Deprecated
+    TODO: добавить в сервисы метод копирования конфигурации из Deprecated и Published
     TODO: добавить статус DRAFTED в ConfigStatus - для возможности редактирования 
     конфигурации без засорения черновиками: в таком статусе version_number -> null=True, blank=True,
     констрейт по статусу DRAFTED 
