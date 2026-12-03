@@ -41,9 +41,6 @@ class Station(models.Model):
     Обсудить: убрать обратную ссылку из Station
     (FK достаточно в одной стороне), снять nullable, реализовать в clean().
 
-    TODO: добавить статус DRAFTED в ConfigStatus - для возможности редактирования 
-    конфигурации без засорения черновиками: в таком статусе version_number -> null=True, blank=True,
-    констрейт по статусу DRAFTED 
     """
 
     location = models.CharField(
@@ -85,6 +82,10 @@ class StationConfig(models.Model):
     конфигураций станций.
     Используемые (applied) версии записываются в БД и применяются в поле
     current_applied_config.
+    TODO: добавить в сервисы метод копирования конфигурации из Deprecated
+    TODO: добавить статус DRAFTED в ConfigStatus - для возможности редактирования 
+    конфигурации без засорения черновиками: в таком статусе version_number -> null=True, blank=True,
+    констрейт по статусу DRAFTED 
     '''
 
     station = models.ForeignKey(
