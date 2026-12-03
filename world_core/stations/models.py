@@ -14,10 +14,12 @@ class StationStatus(models.TextChoices):
 class ConfigStatus(models.TextChoices): 
     """
     Возможные статусы Конфигурации.
+    TODO: DRAFTED - drafted, Черновик
     """
     PUBLISHED = ('published', 'Опубликовано') 
     APPLIED = ('applied', 'Применено')
     DEPRECATED = ('deprecated', 'Устарело')
+
 
 
 class ControllerStatus(models.TextChoices):
@@ -38,6 +40,10 @@ class Station(models.Model):
     TODO: циклическая связь со StationConfig обойдена через null=True/blank=True.
     Обсудить: убрать обратную ссылку из Station
     (FK достаточно в одной стороне), снять nullable, реализовать в clean().
+
+    TODO: добавить статус DRAFTED в ConfigStatus - для возможности редактирования 
+    конфигурации без засорения черновиками: в таком статусе version_number -> null=True, blank=True,
+    констрейт по статусу DRAFTED 
     """
 
     location = models.CharField(
