@@ -1,4 +1,7 @@
 # global test fixtures (auth, time, DB)
+"""
+TODO: Разложить фикстуры по модулям
+"""
 import pytest
 from faker import Faker
 from pytest_mock import MockerFixture
