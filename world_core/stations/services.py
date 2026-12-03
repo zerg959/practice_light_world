@@ -34,7 +34,7 @@ def _validate_snapshot(snapshot: dict) -> None:
         channel_key = (slot['controller_id'], slot['channel'])
         if channel_key in seen:
             raise ConfigError(
-                f"Слоты {seen[channel_key]} и {index} привязаны к одинаковому каналу "
+                f"Слоты №{seen[channel_key]} и №{index} привязаны к одинаковому каналу "
                 f"контроллера {slot['controller_id']}"
             )
         seen[channel_key] = index
@@ -75,8 +75,8 @@ def apply_config(config: StationConfig) -> StationConfig:
     """
     Изменение статуса Конфига на APPLIED
     """
-    locked_config = StationConfig.objects.select_for_update.get(pk=config.id)
-    _validate_for_apply(config)
+    locked_config = StationConfig.objects.select_for_update().get(pk=config.id)
+    _validate_for_apply(locked_config)
     station = Station.objects.select_for_update().get(pk=config.station_id)
     current = station.current_applied_config_version
     if current and current.status == ConfigStatus.APPLIED:
