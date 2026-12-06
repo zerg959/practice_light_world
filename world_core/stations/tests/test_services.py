@@ -4,6 +4,12 @@ from stations.services import ConfigError, duplicate_config, _validate_for_apply
 
 
 @pytest.mark.django_db
+class TestValidateSnapshot:
+    def test_empty_snapshot_rejected(self, station):
+        with pytest.raises(ConfigError):
+            publish_config(station=station, snapshot={}, created_by=None)
+
+@pytest.mark.django_db
 class TestPublishedConfig:
     """
     Юнит-тесты Station_services
