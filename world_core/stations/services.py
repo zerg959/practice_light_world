@@ -31,7 +31,7 @@ def _validate_snapshot(snapshot: dict) -> None:
         raise ConfigError("Снапшот должен содержать непустой список Ячеек(Slots)")
     seen: dict[tuple, int] = {}
     for index, slot in enumerate(slots):
-        channel_key = (slot['controller_id'], slot['channel'])
+        channel_key = (slot['controller_id'], slot['controller_channel_num'])
         if channel_key in seen:
             raise ConfigError(
                 f"Слоты №{seen[channel_key]} и №{index} привязаны к одинаковому каналу "
