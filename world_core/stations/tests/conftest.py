@@ -42,3 +42,29 @@ def controller(fake, station):
         status=ControllerStatus.OFFLINE
     )
     return controller
+
+@pytest.fixture
+def valid_snapshot():
+    """Базовый валидный снапшот для тестов публикации."""
+    return {
+        "slots": [
+            {"controller_id": 1, "controller_channel_num": 1, "slot_number": 1},
+            {"controller_id": 1, "controller_channel_num": 2, "slot_number": 2},
+        ]
+    }
+
+@pytest.fixture
+def published_config(station, admin, valid_snapshot):
+    """Готовая опубликованная конфигурация (не применённая)."""
+    from stations.services import publish_config
+    return publish_config(
+        station=station,
+        snapshot=valid_snapshot,
+        created_by=admin
+    )
+
+@pytest.fixture
+def applied_config(published_config):
+    """Применённая конфигурация."""
+    from stations.services import apply_config
+    return apply_config(published_config)
