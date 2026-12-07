@@ -124,3 +124,54 @@ class TestAppliedConfig:
         assert config_v1.status == ConfigStatus.DEPRECATED
         assert config_v2.status == ConfigStatus.APPLIED
         assert station.current_applied_config_version == config_v2
+
+@pytest.mark.django_db
+class TestValidateForApply:
+    """Тестирование валидации перед применением конфигурации."""
+
+    def test_cannot_apply_already_applied_config(self, station, admin):
+        """Попытка применить уже применённую конфигурацию вызывает ошибку."""
+        snapshot = {"slots": [{"controller_id": 1, "controller_channel_num": 1, "slot_number": 1}]}
+        config = publish_config(station=station, snapshot=snapshot, created_by=admin)
+        apply_config(config)
+
+        with pytest.raises(ConfigError):
+            apply_config(config)
+
+    def test_cannot_apply_deprecated_config(self, station, admin):
+        """Применение устаревшей (DEPRECATED) конфигурации запрещено."""
+        snapshot_v1 = {"slots": [{"controller_id": 1, "controller_channel_num": 1, "slot_number": 1}]}
+        config_v1 = publish_config(station=station, snapshot=snapshot_v1, created_by=admin)
+        apply_config(config_v1)
+
+        snapshot_v2 = {"slots": [{"controller_id": 1, "controller_channel_num": 2, "slot_number": 2}]}
+        config_v2 = publish_config(station=station, snapshot=snapshot_v2, created_by=admin)
+        apply_config(config_v2)
+
+        config_v1.refresh_from_db()
+        assert config_v1.status == ConfigStatus.DEPRECATED
+
+        with pytest.raises(ConfigError):
+            apply_config(config_v1)
+
+    def test_cannot_apply_config_without_station(self, admin):
+        """Конфигурация без привязанной станции не может быть применена."""
+        config = StationConfig.objects.create(
+            station=None,
+            version_number=Decimal("1.0"),
+            status=ConfigStatus.PUBLISHED,
+            snapshot={"slots": []},
+            created_by=admin,
+        )
+
+        with pytest.raises(ConfigError):
+            apply_config(config)
+
+    def test_valid_published_config_passes_validation(self, station, admin):
+        """Валидная опубликованная конфигурация проходит проверку без ошибок."""
+        snapshot = {"slots": [{"controller_id": 1, "controller_channel_num": 1, "slot_number": 1}]}
+        config = publish_config(station=station, snapshot=snapshot, created_by=admin)
+
+        # Должно выполниться без исключений
+        result = apply_config(config)
+        assert result.status == ConfigStatus.APPLIED
