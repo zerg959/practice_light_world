@@ -172,6 +172,5 @@ class TestValidateForApply:
         snapshot = {"slots": [{"controller_id": 1, "controller_channel_num": 1, "slot_number": 1}]}
         config = publish_config(station=station, snapshot=snapshot, created_by=admin)
 
-        # Должно выполниться без исключений
         result = apply_config(config)
         assert result.status == ConfigStatus.APPLIED
