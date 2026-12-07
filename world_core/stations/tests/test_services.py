@@ -23,7 +23,6 @@ class TestValidateSnapshot:
     @pytest.mark.skip (reason="Временно отключён, дефицит времени")
     def test_snapshot_with_empty_slots_list_rejected(self):
         """
-
         Снапшот с пустым списком slots [] отклоняется.
         """
         pass
@@ -42,7 +41,7 @@ class TestValidateSnapshot:
         with pytest.raises(ConfigError) as exc_info:
             _validate_snapshot(duplicate_snapshot)
 
-    @pytest.mark.skip (reason="Временно отключён, дефицит времени")
+    @pytest.mark.skip(reason="Временно отключён, дефицит времени")
     def test_valid_snapshot_passes(self):
         """
         Валидный снапшот с уникальными парами контроллер-канал проходит проверку без исключений.
@@ -64,9 +63,64 @@ class TestPublishedConfig:
 
         assert config.version_number == Decimal("1.0")
         assert config.status == ConfigStatus.PUBLISHED
-  
+
+    def test_config_versions_changed_corr(self, station, admin):
+        """
+        Проверяем, что версия конфигов изменяется кофрректно и снапшот верно записывается в станцию
+        """
+        snapshot_v1 = {"slots":[{"controller_id":1, "controller_channel_num": 1, "slot_number": 1}]}
+        config = publish_config(station=station, snapshot=snapshot_v1, created_by=admin)
+
+        snapshot_v2 = {"slots":[{"controller_id":1, "controller_channel_num": 2, "slot_number": 2}]}
+        config = publish_config(station=station, snapshot=snapshot_v2, created_by=admin)
+
+        assert config.version_number == Decimal("1.1")
+        assert config.snapshot == snapshot_v2
+        assert station.configs.count() == 2
 
     def test_config_change_publish_to_applied(self, station, station_config):
         pass
 
+    @pytest.mark.skip(reason="продумать логику")
+    def test_concurrent_publish_does_not_duplicate_versions(self, station, admin):
+        """
+        Параллельные вызовы publish_config не создают одинаковые версии.
+        Используется select_for_update для блокировки строки станции.
+        """
+        pass
 
+@pytest.mark.django_db
+class TestAppliedConfig:
+    """
+    Юнит-тесты Station service. Проверка методов примененной конфигурации со статусом APPLIED.
+    """
+    def test_status_changed_on_applied(self, station, admin):
+        """
+        Проверяем, что при применении конфига, статус меняется PUBLISHED -> APPLIED
+        """
+        snapshot = {"slots":[{"controller_id":1, "controller_channel_num": 1, "slot_number": 1}]}
+        config = publish_config(station=station, snapshot=snapshot, created_by=admin)
+        apply_config(config)
+        config.refresh_from_db()
+
+        assert config.status == ConfigStatus.APPLIED
+
+    def test_status_changed_on_applied(self, station, admin):
+        """
+        Проверяем, что при публикации нового APPLIED-конфига, ранее примененный конфиг меняется на DEPRECATED
+        """
+        snapshot_v1 = {"slots":[{"controller_id":1, "controller_channel_num": 2, "slot_number": 1}]}
+        config_v1 = publish_config(station=station, snapshot=snapshot_v1, created_by=admin)
+        apply_config(config_v1)
+
+        snapshot_v2 = {"slots":[{"controller_id":1, "controller_channel_num": 1, "slot_number": 1}]}
+        config_v2 = publish_config(station=station, snapshot=snapshot_v2, created_by=admin)
+        apply_config(config_v2)
+
+        config_v1.refresh_from_db()
+        config_v2.refresh_from_db()
+        station.refresh_from_db()
+
+        assert config_v1.status == ConfigStatus.DEPRECATED
+        assert config_v2.status == ConfigStatus.APPLIED
+        assert station.current_applied_config_version == config_v2
