@@ -4,6 +4,7 @@ from decimal import Decimal
 from .services import apply_config, _validate_for_apply, _validate_snapshot, publish_config, ConfigError
 from .models import Station, StationConfig, StationStatus
 
+
 class SlotSnapshotSerializer(serializers.Serializer):
     """
     Сериализатор Ячейки (Slot serializer) внутри снапшота конфигурации.
@@ -23,33 +24,89 @@ class SlotSnapshotSerializer(serializers.Serializer):
         help_text="Номер Ячейки на Станции (1-16)"
     )
 
-    class StationConfigPublishSerializer(serializers.ModelSerializer):
-        """
-        Сериализатор для публикации новой Конфигурации Станции.
-        Вадидация данных до передачи в stations/services
-        """
-        snapshot = serializers.JSONField(
-            help_text=(
-                "JSON-снапшот стурктуры ячейки: контроллер, канал контроллера, номер слота на станции"
-            )
+
+class StationConfigPublishSerializer(serializers.ModelSerializer):
+    """
+    Сериализатор для публикации новой Конфигурации Станции.
+    Вадидация данных до передачи в stations/services
+    """
+    snapshot = serializers.JSONField(
+        help_text=(
+            "JSON-снапшот стурктуры ячейки: контроллер, канал контроллера, номер слота на станции"
         )
+    )
 
-        class Meta:
-            model = StationConfig
-            fields = ['snapshot']
-        
-        def validate_snapshot(self, value):
-            if not isinstance(value, dict):
-                raise serializers.ValidationError("Снапшот требует наличие JSON")
-            slots = value.get("slots")
-            if not isinstance(value, list) or len(slots) == 0:
-                raise serializers.ValidationError(
-                    {
-                        'slots': "Снапшот должен содержать непустой список"
-                    }
-                )
-            
-            def create(self, validated_data):
-                pass
+    class Meta:
+        model = StationConfig
+        fields = ['snapshot']
 
-            
+    def validate_snapshot(self, value):
+        if not isinstance(value, dict):
+            raise serializers.ValidationError("Снапшот требует наличие JSON")
+        slots = value.get("slots")
+        if not isinstance(value, list) or len(slots) == 0:
+            raise serializers.ValidationError(
+                {
+                    'slots': "Снапшот должен содержать непустой список"
+                }
+            )
+
+        def create(self, validated_data):
+            """
+            Создаёт конфигурацию через сервисный слой publish_config.
+
+            created_by берётся из self.context['request'].user,
+            который устанавливается ViewSet при создании экземпляра сериализатора.
+            station передаётся через URL kwargs во ViewSet.
+            """
+            request = self.context.get('request')
+            station = self.context.get('station')
+
+            if not request or not hasattr(request, 'user'):
+                raise serializers.ValidationError("Невозможно определить автора конфигурации")
+
+            if station is None:
+                raise serializers.ValidationError("Отсутствует Станция в конфигурации")
+
+            config = publish_config(
+                station=station,
+                snapshot=validated_data['snapshot'],
+                created_by=request.user
+            )
+
+            return config
+
+
+class StationConfigPublicSerializer(serializers.Serializer):
+    """
+    Сериализатор применяемой конфигурации к Станции.
+    ID конфигурации извлекаем из DRF-request
+    """
+    def validate(self, attrs):
+        """
+        Проверка наличия конфигурации в данных из Request
+        """
+        config = self.context.get('config')
+        if config is None:
+            raise serializers.ValidationError(
+                "Обеъект конфигурации не передан в сериализатор"
+            )
+        return attrs
+    
+    def create(self, validated_data):
+        """
+        применяем конфигурации с использованием сервиса Станции (station/services.py)
+        Возвращаем applied-конфигурацию
+        """
+        config = self.context['config']
+        try:
+            applied_config = apply_config(config)
+            return applied_config
+        except ConfigError as e:
+            # Конвертируем бизнес-ошибку сервиса в ошибку валидации API (HTTP 400)
+            raise serializers.ValidationError(str(e))
+        except Exception as e:
+            # На случай непредвиденных ошибок БД (например, нарушение constraints)
+            raise serializers.ValidationError(
+                f"Внутренняя ошибка при применении конфигурации: {str(e)}"
+            )
