@@ -79,7 +79,7 @@ class StationConfigPublishSerializer(serializers.ModelSerializer):
 
 class StationConfigPublicSerializer(serializers.Serializer):
     """
-    Сериализатор применяемой конфигурации к Станции.
+    Сериализатор применяемой конфигурации Станции.
     ID конфигурации извлекаем из DRF-request
     """
     def validate(self, attrs):
