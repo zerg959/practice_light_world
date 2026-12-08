@@ -4,6 +4,23 @@ from decimal import Decimal
 from .services import apply_config, _validate_for_apply, _validate_snapshot, publish_config, ConfigError
 from .models import Station, StationConfig, StationStatus
 
+class StationSerializer(serializers.ModelSerializer):
+    """Базовый сериализатор для CRUD операций со Станцией."""
+    station_status_display = serializers.CharField(
+        source='get_station_status_display', 
+        read_only=True
+    )
+
+    class Meta:
+        model = Station
+        fields = [
+            'id',
+            'location',
+            'station_status',
+            'station_status_display',
+            'current_applied_config_version'
+            ]
+        read_only_fields = ['current_applied_config_version']
 
 class SlotSnapshotSerializer(serializers.Serializer):
     """
@@ -44,7 +61,7 @@ class StationConfigPublishSerializer(serializers.ModelSerializer):
         if not isinstance(value, dict):
             raise serializers.ValidationError("Снапшот требует наличие JSON")
         slots = value.get("slots")
-        if not isinstance(value, list) or len(slots) == 0:
+        if not isinstance(value, dict) or len(slots) == 0:
             raise serializers.ValidationError(
                 {
                     'slots': "Снапшот должен содержать непустой список"
@@ -77,7 +94,7 @@ class StationConfigPublishSerializer(serializers.ModelSerializer):
             return config
 
 
-class StationConfigPublicSerializer(serializers.Serializer):
+class StationConfigApplySerializer(serializers.Serializer):
     """
     Сериализатор применяемой конфигурации Станции.
     ID конфигурации извлекаем из DRF-request
