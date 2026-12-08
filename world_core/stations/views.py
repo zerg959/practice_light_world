@@ -9,8 +9,9 @@ from .serializers import (
     StationConfigPublishSerializer,
     StationConfigApplySerializer,
     StationConfigReadSerializer,
+    StationSerializer
 )
-from .permissions import IsAdminRole
+from .permissions import IsAdminRole, IsAdminOrReadOnly
 
 
 class StationConfigViewSet(viewsets.ReadOnlyModelViewSet):
@@ -32,8 +33,8 @@ class StationConfigViewSet(viewsets.ReadOnlyModelViewSet):
         return queryset.order_by('-version_number')
 
     @action(
-        detail=True, 
-        methods=['post'], 
+        detail=True,
+        methods=['post'],
         url_path='apply',
         permission_classes=[permissions.IsAuthenticated, IsAdminRole]
     )
@@ -43,7 +44,7 @@ class StationConfigViewSet(viewsets.ReadOnlyModelViewSet):
         Применяет конкретную версию конфигурации.
         """
         config = self.get_object()
-        
+
         # Передаем объект config через контекст в сериализатор
         serializer = StationConfigApplySerializer(
             data={}, 
@@ -63,20 +64,21 @@ class StationViewSet(viewsets.ModelViewSet):
     ViewSet для управления станциями и публикации конфигураций.
     """
     queryset = Station.objects.all()
-    permission_classes = [permissions.IsAuthenticated]
+    serializer_class = StationSerializer
+    permission_classes = [permissions.IsAuthenticated, IsAdminOrReadOnly]
     # serializer_class для CRUD станции можно добавить позже, 
     # для MVP фокусируемся на конфигах.
 
     @action(
-        detail=True, 
-        methods=['post'], 
+        detail=True,
+        methods=['post'],
         url_path='configs/publish',
         permission_classes=[permissions.IsAuthenticated, IsAdminRole]
     )
     def publish_config(self, request, pk=None):
         """
         POST /api/v1/stations/{id}/configs/publish/
-        Публикует новую версию конфигурации для станции.
+        Публикует новую версию конфигурации для станции. - Admin only
         """
         station = self.get_object()
         
@@ -93,15 +95,15 @@ class StationViewSet(viewsets.ModelViewSet):
         )
 
     @action(
-        detail=True, 
-        methods=['get'], 
+        detail=True,
+        methods=['get'],
         url_path='current-config',
         permission_classes=[permissions.IsAuthenticated]
     )
     def current_config(self, request, pk=None):
         """
         GET /api/v1/stations/{id}/current-config/
-        Возвращает текущую примененную конфигурацию станции.
+        Возвращает текущую примененную конфигурацию станции. - All Auth users
         """
         station = self.get_object()
         config = station.current_applied_config_version
