@@ -110,3 +110,39 @@ class StationConfigPublicSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 f"Внутренняя ошибка при применении конфигурации: {str(e)}"
             )
+
+
+class StationConfigReadSerializer(serializers.ModelSerializer):
+    """
+    Сериализатор для чтения конфигураций станции.
+    Используется для вывода списка версий, детальной информации
+    и получения текущей примененной конфигурации.
+    
+    Все поля доступны только для чтения (read_only).
+    """
+    # Человекочитаемый статус, чтобы не ходить каждый паз в бд
+    status_display = serializers.CharField(
+        source='get_status_display',
+        read_only=True
+    )
+
+    created_by_username = serializers.CharField(
+        source='created_by.username',
+        read_only=True,
+        allow_null=True
+    )
+
+    class Meta:
+        model = StationConfig
+        fields = [
+            'id',
+            'station',
+            'version_number',
+            'status',
+            'status_display',
+            'snapshot',
+            'created_by',
+            'created_by_username',
+            'created_at'
+        ]
+        read_only_fields = fields
