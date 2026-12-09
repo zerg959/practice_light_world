@@ -1,7 +1,7 @@
 # Запуск проекта с помощью Докер
 
 ## 1. Клонировать репозиторий
-git clone https://github.com/zerg959/practice_light_world.git
+git clone https://github.com/zerg959/practice_light_world.git<br>
 cd /practice_light_world/world_core
 
 ## 2. Создать файл .env на основе шаблона
