@@ -68,30 +68,30 @@ class StationConfigPublishSerializer(serializers.ModelSerializer):
                 }
             )
 
-        def create(self, validated_data):
-            """
-            Создаёт конфигурацию через сервисный слой publish_config.
+    def create(self, validated_data):
+        """
+        Создаёт конфигурацию через сервисный слой publish_config.
 
-            created_by берётся из self.context['request'].user,
-            который устанавливается ViewSet при создании экземпляра сериализатора.
-            station передаётся через URL kwargs во ViewSet.
-            """
-            request = self.context.get('request')
-            station = self.context.get('station')
+        created_by берётся из self.context['request'].user,
+        который устанавливается ViewSet при создании экземпляра сериализатора.
+        station передаётся через URL kwargs во ViewSet.
+        """
+        request = self.context.get('request')
+        station = self.context.get('station')
 
-            if not request or not hasattr(request, 'user'):
-                raise serializers.ValidationError("Невозможно определить автора конфигурации")
+        if not request or not hasattr(request, 'user'):
+            raise serializers.ValidationError("Невозможно определить автора конфигурации")
 
-            if station is None:
-                raise serializers.ValidationError("Отсутствует Станция в конфигурации")
+        if station is None:
+            raise serializers.ValidationError("Отсутствует Станция в конфигурации")
 
-            config = publish_config(
-                station=station,
-                snapshot=validated_data['snapshot'],
-                created_by=request.user
-            )
+        config = publish_config(
+            station=station,
+            snapshot=validated_data['snapshot'],
+            created_by=request.user
+        )
 
-            return config
+        return config
 
 
 class StationConfigApplySerializer(serializers.Serializer):
