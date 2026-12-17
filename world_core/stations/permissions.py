@@ -15,6 +15,7 @@ class IsAdminRole(permissions.BasePermission):
             and request.user.role == Role.ADMIN
         )
 
+
 class IsAdminOrReadOnly(permissions.BasePermission):
     """
     Разрешение: чтение для всех авторизованных, запись — только ADMIN.
